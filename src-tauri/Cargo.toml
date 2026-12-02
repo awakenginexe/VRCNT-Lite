@@ -1,0 +1,30 @@
+[package]
+name = "vrcnt-lite"
+version = "1.0.0"
+description = "Speak into your VRChat chatbox"
+edition = "2021"
+authors = ["AwakeNgineXE"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-updater = { version = "2.14.1", default-features = false, features = ["native-tls", "system-proxy"] }
+reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls", "system-proxy"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
+html-escape = "0.2"
+unicode-segmentation = "1"
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security_Credentials", "Win32_System_Diagnostics_ToolHelp", "Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock"] }
+cpal = "0.18.2"
+tokio-tungstenite = { version = "0.30.0", features = ["native-tls"] }
+uuid = { version = "1.29.3", features = ["v4"] }
+sha2 = "0.11.3"
+futures-util = { version = "0.3.34", default-features = false, features = ["sink"] }
+
+[profile.release]
+opt-level = "s"
+strip = true

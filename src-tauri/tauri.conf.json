@@ -1,0 +1,47 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "VRCNT-Lite",
+  "identifier": "com.awakenginexe.vrcnt-lite",
+  "version": "../package.json",
+  "build": { "frontendDist": "../ui" },
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{
+      "label": "main",
+      "title": "VRCNT-Lite",
+      "width": 640,
+      "height": 480,
+      "minWidth": 360,
+      "minHeight": 400,
+      "center": true,
+      "useHttpsScheme": true,
+      "theme": "Dark",
+      "decorations": false,
+      "backgroundColor": "#0f1113"
+    }],
+    "security": {
+      "csp": "default-src 'self'; script-src 'self'; style-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost; img-src 'self' data:; object-src 'none'; base-uri 'none'; frame-src 'none'; form-action 'none'"
+    }
+  },
+  "plugins": {
+    "updater": {
+      "endpoints": ["https://github.com/awakenginexe/VRCNT-Lite/releases/latest/download/latest.json"],
+      "pubkey": "dW50cnVzdGVkIGNvbW1lbnQ6IG1pbmlzaWduIHB1YmxpYyBrZXk6IENCQ0JBNUFDNjhGQjNGRjYKUldUMlAvdG9yS1hMeTY1Z1FmK2tiR2s1SUQ5Y0xBUkZuMFNhWm9ES0pHZDU1VGlJUGZmeUxMYWUK",
+      "requireSignedVersion": true,
+      "windows": { "installMode": "passive" }
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "AwakeNgineXE",
+    "icon": ["icons/icon.ico", "icons/32x32.png"],
+    "windows": {
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "uninstallerIcon": "icons/icon.ico"
+      }
+    }
+  }
+}

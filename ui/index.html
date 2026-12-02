@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>VRCNT Lite</title>
+  <link rel="stylesheet" href="./styles.css">
+</head>
+<body>
+  <!-- Icons: Tabler Icons (MIT), https://tabler.io/icons -->
+  <main class="app">
+    <header class="titlebar" data-tauri-drag-region>
+      <div class="brand"><img src="./brand.png" width="20" height="20" alt=""><span>VRCNT <span class="brand-light">Lite</span></span></div>
+      <span id="osc-status" class="osc-status" role="status" data-i18n>Checking VRChat</span>
+      <div class="window-buttons">
+        <button class="caption-button" id="settings-open" type="button" aria-label="Settings" title="Settings" data-i18n-attrs="aria-label title" disabled>
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10.325 4.317c.426 -1.756 2.924 -1.756 3.35 0a1.724 1.724 0 0 0 2.573 1.066c1.543 -.94 3.31 .826 2.37 2.37a1.724 1.724 0 0 0 1.065 2.572c1.756 .426 1.756 2.924 0 3.35a1.724 1.724 0 0 0 -1.066 2.573c.94 1.543 -.826 3.31 -2.37 2.37a1.724 1.724 0 0 0 -2.572 1.065c-.426 1.756 -2.924 1.756 -3.35 0a1.724 1.724 0 0 0 -2.573 -1.066c-1.543 .94 -3.31 -.826 -2.37 -2.37a1.724 1.724 0 0 0 -1.065 -2.572c-1.756 -.426 -1.756 -2.924 0 -3.35a1.724 1.724 0 0 0 1.066 -2.573c-.94 -1.543 .826 -3.31 2.37 -2.37c1 .608 2.296 .07 2.572 -1.065z"/><path d="M9 12a3 3 0 1 0 6 0a3 3 0 0 0 -6 0"/></svg>
+        </button>
+        <span class="caption-divider" aria-hidden="true"></span>
+        <button class="caption-button" id="window-minimize" type="button" aria-label="Minimize" title="Minimize" data-i18n-attrs="aria-label title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M5 12l14 0"/></svg>
+        </button>
+        <button class="caption-button close" id="window-close" type="button" aria-label="Close" title="Close" data-i18n-attrs="aria-label title">
+          <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <section class="languages" aria-label="Languages" data-i18n-attrs="aria-label">
+      <div class="lang"><span class="lang-label" data-i18n>My language</span><select id="source" hidden></select></div>
+      <svg class="direction" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l14 0"/><path d="M13 18l6 -6"/><path d="M13 6l6 6"/></svg>
+      <div class="lang"><span class="lang-label" data-i18n>Their language</span><select id="target" hidden></select></div>
+    </section>
+
+    <section class="stage" id="stage" aria-label="Chatbox preview" data-i18n-attrs="aria-label">
+      <ol id="history" class="history" aria-label="Sent this session" data-i18n-attrs="aria-label"></ol>
+      <div id="preview" class="preview empty">
+        <p id="preview-translation" data-i18n>Press the mic and start talking.</p>
+        <p id="preview-original" hidden></p>
+        <span id="preview-state"></span>
+      </div>
+      <div class="tips">
+        <p id="disclosure" data-i18n>Starting sends your mic audio to Microsoft for recognition and the text to your translation service. Results go to VRChat.</p>
+      </div>
+      <p id="partial" class="partial" aria-live="polite"></p>
+      <p id="update-error" class="message" role="status"></p>
+      <p id="message" class="message" role="alert"></p>
+    </section>
+
+    <footer class="dock">
+      <label class="switch-row"><input id="include-original" class="switch" type="checkbox" checked><span data-i18n>Include original</span></label>
+      <span id="status" class="status" role="status" data-i18n>Checking for updates…</span>
+      <div class="mic-group">
+      <button id="listen" class="mic" type="button" disabled>
+        <svg class="icon-mic" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 2m0 3a3 3 0 0 1 3 -3h0a3 3 0 0 1 3 3v5a3 3 0 0 1 -3 3h0a3 3 0 0 1 -3 -3z"/><path d="M5 10a7 7 0 0 0 14 0"/><path d="M8 21l8 0"/><path d="M12 17l0 4"/></svg>
+        <svg class="icon-pause" viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/><path d="M14 5m0 1a1 1 0 0 1 1 -1h2a1 1 0 0 1 1 1v12a1 1 0 0 1 -1 1h-2a1 1 0 0 1 -1 -1z"/></svg>
+        <span id="listen-label" class="visually-hidden" data-i18n>Start listening</span>
+      </button>
+      <button id="mic-choose" class="mic-caret" type="button" popovertarget="mic-panel" aria-haspopup="menu" aria-expanded="false" aria-label="Choose microphone" title="Choose microphone">
+        <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 15l6 -6l6 6"/></svg>
+      </button>
+      </div>
+    </footer>
+    <div id="mic-panel" class="mic-panel" popover>
+      <p class="mic-heading" id="mic-heading" data-i18n>Microphone</p>
+      <div id="mic-list" role="menu" aria-labelledby="mic-heading"></div>
+      <p id="mic-note" class="mic-note" hidden></p>
+    </div>
+  </main>
+
+  <dialog id="settings" aria-labelledby="settings-title">
+    <form id="settings-form">
+      <div class="dialog-title">
+        <h2 id="settings-title" data-i18n>Settings</h2>
+        <button type="button" id="settings-close" class="icon-button" aria-label="Close settings" data-i18n-attrs="aria-label">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6l-12 12"/><path d="M6 6l12 12"/></svg>
+        </button>
+      </div>
+      <label class="field"><span data-i18n>App language</span>
+        <select id="ui-language">
+          <option value="en" lang="en">English</option>
+          <option value="th" lang="th">ไทย</option>
+          <option value="zh-Hans" lang="zh-Hans">简体中文</option>
+          <option value="zh-Hant" lang="zh-Hant">繁體中文</option>
+          <option value="ja" lang="ja">日本語</option>
+          <option value="ko" lang="ko">한국어</option>
+        </select>
+      </label>
+      <label class="field"><span data-i18n>Translation service</span>
+        <select id="provider">
+          <option value="free" data-i18n>Google Translate (no key)</option>
+          <option value="google">Google Cloud</option>
+          <option value="gemini">Gemini</option>
+        </select>
+      </label>
+      <div id="google-fields" hidden>
+        <label class="field"><span data-i18n>Google Cloud API key</span><input id="google-key" type="password" autocomplete="off" placeholder="Enter a new key" data-i18n-attrs="placeholder"></label>
+        <p class="hint" id="google-key-state"></p>
+      </div>
+      <div id="gemini-fields" hidden>
+        <label class="field"><span data-i18n>Gemini API key</span><input id="gemini-key" type="password" autocomplete="off" placeholder="Enter a new key" data-i18n-attrs="placeholder"></label>
+        <p class="hint" id="gemini-key-state"></p>
+        <label class="field"><span data-i18n>Gemini model ID</span><input id="model" type="text"></label>
+      </div>
+      <div id="saved-keys" class="saved-keys" hidden>
+        <p data-i18n>Saved keys</p>
+        <label id="remove-google-row" class="check" hidden><input id="remove-google" type="checkbox"><span data-i18n>Remove Google Cloud key</span></label>
+        <label id="remove-gemini-row" class="check" hidden><input id="remove-gemini" type="checkbox"><span data-i18n>Remove Gemini key</span></label>
+      </div>
+      <p id="settings-error" class="message" role="alert"></p>
+      <div class="dialog-actions">
+        <button type="button" id="settings-cancel" class="secondary" data-i18n>Cancel</button>
+        <button type="submit" class="primary" data-i18n>Save settings</button>
+      </div>
+    </form>
+  </dialog>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

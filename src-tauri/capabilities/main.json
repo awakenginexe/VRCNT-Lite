@@ -1,0 +1,12 @@
+{
+  "identifier": "main",
+  "description": "Local Lite window",
+  "windows": ["main"],
+  "permissions": [
+    "allow-update-on-startup",
+    "allow-open-bing", "allow-read-bing", "allow-close-bing", "allow-list-microphones", "allow-set-typing",
+    "allow-load-service-settings", "allow-save-service-settings", "allow-translate", "allow-send-chatbox", "allow-osc-status",
+    "core:window:allow-start-dragging", "core:window:allow-internal-toggle-maximize",
+    "core:window:allow-minimize", "core:window:allow-close"
+  ]
+}

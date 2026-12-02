@@ -1,0 +1,13 @@
+{
+  "name": "vrcnt-lite",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "tauri dev",
+    "build": "tauri build",
+    "build:release": "powershell.exe -NoProfile -ExecutionPolicy Bypass -File scripts/build-release.ps1",
+    "test": "node --test tests/*.mjs"
+  },
+  "devDependencies": { "@tauri-apps/cli": "2.13.0" }
+}

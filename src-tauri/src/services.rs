@@ -22,11 +22,65 @@ mod tests {
         assert!(parse_response("gemini", &serde_json::json!({"candidates":[]})).is_err());
     }
     #[test]
+    fn mymemory_prefers_machine_translation_and_reports_body_errors() {
+        let response = json!({"responseStatus":200,"quotaFinished":false,
+            "responseData":{"translatedText":"wrong crowd entry"},
+            "matches":[{"created-by":"Public_Corpora","translation":"wrong crowd entry"},
+                       {"created-by":"MT!","translation":"I&#39;m here"}]});
+        assert_eq!(parse_response("mymemory", &response).unwrap(), "I'm here");
+        let only_memory =
+            json!({"responseStatus":200,"responseData":{"translatedText":"hi"},"matches":""});
+        assert_eq!(parse_response("mymemory", &only_memory).unwrap(), "hi");
+        let quota = json!({"responseStatus":200,"quotaFinished":true,"responseData":{"translatedText":"MYMEMORY WARNING"}});
+        assert_eq!(
+            parse_response("mymemory", &quota).unwrap_err(),
+            "MyMemory daily free limit reached"
+        );
+        let too_long = json!({"responseStatus":"403","responseData":{"translatedText":"QUERY LENGTH LIMIT EXCEEDED"}});
+        assert_eq!(
+            parse_response("mymemory", &too_long).unwrap_err(),
+            "Translation provider request failed"
+        );
+    }
+    #[test]
+    fn mymemory_request_needs_no_key_and_rejects_long_text() {
+        let client = reqwest::Client::new();
+        let mut p = Preferences {
+            provider: "mymemory".into(),
+            ..Default::default()
+        };
+        let request = build_request(&client, &p, None, "hello", "auto", "th")
+            .unwrap()
+            .build()
+            .unwrap();
+        assert_eq!(request.method(), reqwest::Method::GET);
+        assert_eq!(
+            request.url().host_str(),
+            Some("api.mymemory.translated.net")
+        );
+        let query: Vec<(String, String)> = request.url().query_pairs().into_owned().collect();
+        assert!(query.contains(&("langpair".into(), "autodetect|th".into())));
+        assert!(!query.iter().any(|(name, _)| name == "de"));
+        assert!(build_request(&client, &p, None, &"a".repeat(501), "en", "th").is_err());
+        p.mymemory_email = "me@example.com".into();
+        let request = build_request(&client, &p, None, "hello", "en", "th")
+            .unwrap()
+            .build()
+            .unwrap();
+        let query: Vec<(String, String)> = request.url().query_pairs().into_owned().collect();
+        assert!(query.contains(&("de".into(), "me@example.com".into())));
+        for bad in ["me", "me@localhost", "@example.com", "me @example.com"] {
+            p.mymemory_email = bad.into();
+            assert!(validate_preferences(&p).is_err(), "{bad}");
+        }
+    }
+    #[test]
     fn validates_and_builds_provider_requests() {
         let client = reqwest::Client::new();
         let p = Preferences {
             provider: "google".into(),
             gemini_model: "models/gemini-2.5-flash".into(),
+            mymemory_email: String::new(),
         };
         let request = build_request(
             &client,
@@ -129,6 +183,7 @@ mod tests {
             SettingsInput {
                 provider: "free".into(),
                 gemini_model: "model".into(),
+                mymemory_email: String::new(),
                 google_key: Some("fixture-never-write".into()),
                 gemini_key: None,
             },
@@ -162,6 +217,7 @@ mod tests {
         let missing = SettingsInput {
             provider: "gemini".into(),
             gemini_model: "model".into(),
+            mymemory_email: String::new(),
             google_key: None,
             gemini_key: None,
         };
@@ -169,6 +225,7 @@ mod tests {
         let update = SettingsInput {
             provider: "free".into(),
             gemini_model: "model".into(),
+            mymemory_email: String::new(),
             google_key: Some("new-google".into()),
             gemini_key: Some("fail".into()),
         };
@@ -194,17 +251,18 @@ mod tests {
         assert!(validate_key(&Some("bad\nkey".into())).is_err());
         assert!(validate_preferences(&Preferences {
             provider: "other".into(),
-            gemini_model: "model".into()
+            ..Default::default()
         })
         .is_err());
         let public = PublicSettings {
             provider: "free".into(),
             gemini_model: "model".into(),
+            mymemory_email: String::new(),
             has_google_key: true,
             has_gemini_key: false,
         };
         let json = serde_json::to_value(public).unwrap();
-        assert_eq!(json.as_object().unwrap().len(), 4);
+        assert_eq!(json.as_object().unwrap().len(), 5);
         assert_eq!(json["hasGoogleKey"], true);
         assert!(json.get("googleKey").is_none());
     }
@@ -227,12 +285,16 @@ use tauri::State;
 struct Preferences {
     provider: String,
     gemini_model: String,
+    // Settings saved before 1.0.1 have no email.
+    #[serde(default)]
+    mymemory_email: String,
 }
 impl Default for Preferences {
     fn default() -> Self {
         Self {
             provider: "free".into(),
             gemini_model: "gemini-2.5-flash".into(),
+            mymemory_email: String::new(),
         }
     }
 }
@@ -241,6 +303,8 @@ impl Default for Preferences {
 pub struct SettingsInput {
     provider: String,
     gemini_model: String,
+    #[serde(default)]
+    mymemory_email: String,
     google_key: Option<String>,
     gemini_key: Option<String>,
 }
@@ -249,6 +313,7 @@ pub struct SettingsInput {
 pub struct PublicSettings {
     provider: String,
     gemini_model: String,
+    mymemory_email: String,
     has_google_key: bool,
     has_gemini_key: bool,
 }
@@ -286,6 +351,7 @@ impl ServiceState {
         Ok(PublicSettings {
             provider: p.provider,
             gemini_model: p.gemini_model,
+            mymemory_email: p.mymemory_email,
             has_google_key: credential::read("google")?.is_some(),
             has_gemini_key: credential::read("gemini")?.is_some(),
         })
@@ -307,11 +373,22 @@ fn valid_language(s: &str, source: bool) -> bool {
         })
 }
 fn validate_preferences(p: &Preferences) -> Result<(), String> {
-    if !matches!(p.provider.as_str(), "free" | "google" | "gemini") {
+    if !matches!(
+        p.provider.as_str(),
+        "free" | "mymemory" | "google" | "gemini"
+    ) {
         return Err("Invalid translation provider".into());
     }
     if !valid_model(&p.gemini_model) {
         return Err("Invalid Gemini model ID".into());
+    }
+    let email = &p.mymemory_email;
+    if !email.is_empty()
+        && (email.len() > 254
+            || email.chars().any(|c| c.is_control() || c.is_whitespace())
+            || !matches!(email.split_once('@'), Some((name, domain)) if !name.is_empty() && domain.contains('.')))
+    {
+        return Err("Enter a valid email address or leave it blank.".into());
     }
     Ok(())
 }
@@ -352,6 +429,7 @@ fn save_settings_with(
             .strip_prefix("models/")
             .unwrap_or(&settings.gemini_model)
             .to_owned(),
+        mymemory_email: settings.mymemory_email.trim().to_owned(),
     };
     validate_preferences(&p)?;
     validate_key(&settings.google_key)?;
@@ -383,6 +461,7 @@ fn save_settings_with(
         let public = PublicSettings {
             provider: p.provider.clone(),
             gemini_model: p.gemini_model.clone(),
+            mymemory_email: p.mymemory_email.clone(),
             has_google_key: google.is_some(),
             has_gemini_key: gemini.is_some(),
         };
@@ -448,6 +527,26 @@ fn parse_response(provider: &str, body: &Value) -> Result<String, String> {
                     .filter_map(|s| s.get("trans").and_then(Value::as_str))
                     .collect::<String>()
             }),
+        // MyMemory reports quota and input errors inside an HTTP 200 body.
+        "mymemory"
+            if body["quotaFinished"] == true
+                || body["responseStatus"] == 429
+                || body["responseStatus"] == "429" =>
+        {
+            return Err("MyMemory daily free limit reached".into())
+        }
+        "mymemory" if body["responseStatus"] != 200 && body["responseStatus"] != "200" => {
+            return Err("Translation provider request failed".into())
+        }
+        // Its shared memory can rank a wrong crowd entry first; the machine translation is the safer pick when offered.
+        "mymemory" => body["matches"]
+            .as_array()
+            .and_then(|matches| matches.iter().find(|m| m["created-by"] == "MT!"))
+            .map_or(&body["responseData"]["translatedText"], |m| {
+                &m["translation"]
+            })
+            .as_str()
+            .map(|s| html_escape::decode_html_entities(s).into_owned()),
         "google" => body
             .pointer("/data/translations/0/translatedText")
             .and_then(Value::as_str)
@@ -491,6 +590,26 @@ fn build_request(
                 ("tl", target),
                 ("q", text),
             ]),
+        "mymemory" => {
+            // shortcut: MyMemory refuses queries over 500 characters, so longer phrases fail instead of being split.
+            if text.chars().count() > 500 {
+                return Err("Text is too long to translate".into());
+            }
+            let source = if source == "auto" {
+                "autodetect"
+            } else {
+                source
+            };
+            let request = client
+                .get("https://api.mymemory.translated.net/get")
+                .query(&[("q", text), ("langpair", &format!("{source}|{target}"))]);
+            // MyMemory raises the daily limit for requests that carry the user's email.
+            if p.mymemory_email.is_empty() {
+                request
+            } else {
+                request.query(&[("de", &p.mymemory_email)])
+            }
+        }
         "google" => {
             let key = key
                 .filter(|k| !k.is_empty())
@@ -541,7 +660,7 @@ pub async fn translate(
     let (p, key) = {
         let _guard = state.lock.lock().map_err(|_| "Settings unavailable")?;
         let p = state.preferences()?;
-        let key = if p.provider == "free" {
+        let key = if matches!(p.provider.as_str(), "free" | "mymemory") {
             None
         } else {
             credential::read(&p.provider)?
@@ -556,6 +675,7 @@ pub async fn translate(
     let status = response.status();
     if !status.is_success() {
         return Err(match status.as_u16() {
+            429 if p.provider == "mymemory" => "MyMemory daily free limit reached",
             401 | 403 => "Translation provider rejected the key, access, or quota",
             429 => "Translation provider rate limit or quota exceeded",
             _ => "Translation provider request failed",

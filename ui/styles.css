@@ -39,6 +39,10 @@ svg { display: block; flex: none; }
 .titlebar { display: flex; align-items: center; flex: none; height: 40px; padding-left: 16px; user-select: none; }
 .brand { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; pointer-events: none; }
 .brand img { display: block; }
+#app-version { flex: none; margin-left: 8px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
+#app-version[data-state=current] { color: #75dc91; }
+#app-version[data-state=one] { color: #f5d65b; }
+#app-version[data-state=multiple] { color: #ff8585; }
 .window-buttons { display: flex; align-items: center; height: 100%; margin-left: auto; }
 .caption-button { display: grid; place-items: center; width: 46px; height: 100%; border: 0; background: transparent; color: var(--muted); }
 .caption-button:hover { background: var(--raised); color: var(--text); }

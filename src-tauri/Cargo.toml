@@ -1,6 +1,6 @@
 [package]
 name = "vrcnt-lite"
-version = "1.0.0"
+version = "1.0.1"
 description = "Speak into your VRChat chatbox"
 edition = "2021"
 authors = ["AwakeNgineXE"]
@@ -15,6 +15,7 @@ tauri-plugin-updater = { version = "2.14.1", default-features = false, features 
 reqwest = { version = "0.12", default-features = false, features = ["json", "native-tls", "system-proxy"] }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
+semver = "1"
 tokio = { version = "1", features = ["macros", "rt", "sync", "time"] }
 html-escape = "0.2"
 unicode-segmentation = "1"

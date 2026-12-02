@@ -2,20 +2,25 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { updateOnStartup } from '../ui/updater.js';
 
-test('startup continues after a check and reports a failed download only when a new release was found', async t => {
+test('the badge keeps the installed version and reports only confirmed update states', async t => {
   t.mock.method(console, 'warn', () => {});
-  for (const result of ['current', 'offline', 'bad signature']) {
+  for (const result of ['current', 'offline', 'unchecked', 'one', 'multiple', 'available']) {
     const messages = [];
-    await updateOnStartup((...message) => messages.push(message), {
+    const versions = [];
+    const downloading = ['one', 'multiple', 'available'].includes(result);
+    await updateOnStartup((...message) => messages.push(message), (...value) => versions.push(value), {
       Channel: class {},
-      async invoke(command, { onDownload }) {
+      async invoke(command, { onStatus }) {
         assert.equal(command, 'update_on_startup');
-        if (result === 'bad signature') onDownload.onmessage();
-        if (result !== 'current') throw Error(result);
+        if (result !== 'unchecked') onStatus.onmessage(['1.0.1', 'checking']);
+        if (result === 'offline') throw Error('offline');
+        onStatus.onmessage(['1.0.1', result]);
+        if (downloading) throw Error('bad signature');
       }
     });
+    assert.deepEqual(versions.at(-1), ['1.0.1', result === 'offline' ? 'unavailable' : result]);
     assert.deepEqual(messages, [
-      ...(result === 'bad signature' ? [
+      ...(downloading ? [
         ['status', 'Downloading update…'],
         ['update-error', 'Update failed. Lite will try again on the next launch.']
       ] : []),

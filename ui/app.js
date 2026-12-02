@@ -33,10 +33,26 @@ function setText(id, message, error) {
   labels.set(node, [message, error]);
   renderText(node, message, error);
 }
+const versionMessages = {
+  checking: 'Checking for updates…',
+  current: 'Up to date',
+  one: 'One release behind',
+  multiple: 'Two or more releases behind',
+  available: 'Update available',
+  unavailable: 'Could not check for updates',
+  unchecked: 'Updates are not checked in development builds'
+};
+function showVersion(version, state) {
+  $('app-version').dataset.state = state;
+  $('version-number').textContent = `v${version}`;
+  setText('version-description', versionMessages[state]);
+  $('app-version').title = $('version-description').textContent;
+}
 function renderUiText() {
   document.documentElement.lang = uiLanguage;
   for (const [node, args] of labels) renderText(node, ...args);
   for (const [node, attr, text] of attributes) node.setAttribute(attr, t(text));
+  $('app-version').title = $('version-description').textContent;
 }
 renderUiText();
 const locale = navigator.language || 'en';
@@ -56,7 +72,7 @@ $('window-minimize').addEventListener('click', () => appWindow.minimize());
 $('window-close').addEventListener('click', () => appWindow.close());
 $('disclosure').hidden = !!prefs.consent;
 
-let service = { provider: 'free', geminiModel: '', hasGoogleKey: false, hasGeminiKey: false };
+let service = { provider: 'free', geminiModel: '', mymemoryEmail: '', hasGoogleKey: false, hasGeminiKey: false };
 let serviceAtOpen = service;
 let speech = null;
 let speechVersion = 0;
@@ -333,6 +349,7 @@ updateOscStatus();
 setInterval(updateOscStatus, 2000);
 
 function providerFields() {
+  $('mymemory-fields').hidden = $('provider').value !== 'mymemory';
   $('google-fields').hidden = $('provider').value !== 'google';
   $('gemini-fields').hidden = $('provider').value !== 'gemini';
   $('model').required = $('provider').value === 'gemini';
@@ -352,6 +369,7 @@ function resetSettings() {
   $('ui-language').value = savedUiLanguage;
   $('provider').value = service.provider;
   $('model').value = service.geminiModel;
+  $('mymemory-email').value = service.mymemoryEmail;
   $('google-key').value = '';
   $('gemini-key').value = '';
   $('remove-google').checked = false;
@@ -392,12 +410,13 @@ $('settings-form').addEventListener('submit', async event => {
   const settings = {
     provider: $('provider').value,
     geminiModel: $('model').value.trim(),
+    mymemoryEmail: $('mymemory-email').value.trim(),
     googleKey: $('remove-google').checked ? '' : ($('google-key').value || null),
     geminiKey: $('remove-gemini').checked ? '' : ($('gemini-key').value || null)
   };
   try {
     if (settings.provider !== serviceAtOpen.provider || settings.geminiModel !== serviceAtOpen.geminiModel ||
-        settings.googleKey !== null || settings.geminiKey !== null) {
+        settings.mymemoryEmail !== serviceAtOpen.mymemoryEmail || settings.googleKey !== null || settings.geminiKey !== null) {
       session.invalidate();
       service = await invoke('save_service_settings', { settings });
       session.invalidate();
@@ -417,7 +436,7 @@ $('settings-form').addEventListener('submit', async event => {
     button.disabled = false;
   }
 });
-await updateOnStartup(setText);
+await updateOnStartup(setText, showVersion);
 try {
   service = await invoke('load_service_settings');
   if (prefs.consent && prefs.listening) start();

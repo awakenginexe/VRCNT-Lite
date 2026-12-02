@@ -11,6 +11,7 @@
   <main class="app">
     <header class="titlebar" data-tauri-drag-region>
       <div class="brand"><img src="./brand.png" width="20" height="20" alt=""><span>VRCNT <span class="brand-light">Lite</span></span></div>
+      <span id="app-version" tabindex="0" role="status" aria-atomic="true"><span id="version-number"></span><span id="version-description" class="visually-hidden"></span></span>
       <span id="osc-status" class="osc-status" role="status" data-i18n>Checking VRChat</span>
       <div class="window-buttons">
         <button class="caption-button" id="settings-open" type="button" aria-label="Settings" title="Settings" data-i18n-attrs="aria-label title" disabled>
@@ -89,10 +90,15 @@
       <label class="field"><span data-i18n>Translation service</span>
         <select id="provider">
           <option value="free" data-i18n>Google Translate (no key)</option>
+          <option value="mymemory" data-i18n>MyMemory (no key)</option>
           <option value="google">Google Cloud</option>
           <option value="gemini">Gemini</option>
         </select>
       </label>
+      <div id="mymemory-fields" hidden>
+        <label class="field"><span data-i18n>Email for a higher daily limit (optional)</span><input id="mymemory-email" type="text" inputmode="email" autocomplete="email" spellcheck="false" maxlength="254"></label>
+        <p class="hint" data-i18n>MyMemory receives this address with each phrase. It raises the free limit from about 5,000 to 50,000 characters a day.</p>
+      </div>
       <div id="google-fields" hidden>
         <label class="field"><span data-i18n>Google Cloud API key</span><input id="google-key" type="password" autocomplete="off" placeholder="Enter a new key" data-i18n-attrs="placeholder"></label>
         <p class="hint" id="google-key-state"></p>

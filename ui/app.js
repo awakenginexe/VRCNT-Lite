@@ -127,7 +127,7 @@ const session = createSession({
 });
 
 // The big preview holds the newest message; earlier ones move into the session history above it.
-const MAX_HISTORY = 20;
+const MAX_HISTORY = 10;
 let shown = null;
 function showPreview(translation, original, state) {
   // The empty prompt gives way to chat text that must survive interface language changes verbatim.
